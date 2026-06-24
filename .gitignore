@@ -1,0 +1,21 @@
+# Binaries
+/bin/
+/dist/
+
+# Go
+*.exe
+*.test
+*.out
+/vendor/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Local config
+/cortex.toml
+*.local.toml
+
+# Data
+*.db

@@ -1,0 +1,126 @@
+# StormCortex Helm values (skeleton — not a runnable chart yet)
+# See deploy/helm/README.md and docs/issues/011-enterprise-architecture.md
+
+global:
+  environment: prod          # dev | staging | prod
+  orgId: ""                  # single-tenant org_id
+  imageRegistry: ghcr.io/seanly/stormcortex
+  imageTag: ""               # defaults to Chart appVersion
+
+# --- Application services ---
+
+api:
+  replicas: 2
+  resources:
+    requests: { cpu: 250m, memory: 256Mi }
+    limits: { cpu: "1", memory: 512Mi }
+  service:
+    port: 8080
+  ingress:
+    enabled: true
+    host: cortex.example.com
+    tls: true
+
+runner:
+  replicas: 3
+  resources:
+    requests: { cpu: 500m, memory: 512Mi }
+    limits: { cpu: "2", memory: 2Gi }
+  config:
+    maxInFlight: 60
+  hpa:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 20
+    # scale on cortex_nsq_depth or custom metric
+
+reactor:
+  replicas: 2
+  resources:
+    requests: { cpu: 250m, memory: 256Mi }
+
+agent:
+  replicas: 2
+  resources:
+    requests: { cpu: 500m, memory: 1Gi }
+    limits: { cpu: "2", memory: 4Gi }
+
+gateway:
+  replicas: 2
+  # deploy to dmz namespace when networkPolicy enabled
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+
+scheduler:
+  replicas: 1
+  leaderElection: true
+
+# --- Auth (enterprise) ---
+
+auth:
+  mode: api_key               # api_key | oidc | hybrid
+  oidc:
+    issuer: ""
+    clientId: ""
+    # clientSecret via existingSecret
+
+# --- External data tier (recommended for prod) ---
+
+postgresql:
+  enabled: false
+  externalUrl: ""             # or secretRef
+
+redis:
+  enabled: false
+  sentinel:
+    enabled: true
+    masterSet: cortex
+    urls: []
+
+nsq:
+  enabled: false
+  lookupd: []
+  nsqd: []
+
+vault:
+  enabled: false
+  address: ""
+  # secrets injected via CSI or init container
+
+# --- Observability ---
+
+otel:
+  enabled: true
+  endpoint: http://otel-collector:4317
+
+metrics:
+  serviceMonitor:
+    enabled: true
+    interval: 30s
+
+logging:
+  json: true
+  level: info
+
+# --- Probes ---
+
+probes:
+  livenessPath: /health/live
+  readinessPath: /health/ready
+
+# --- Pack ---
+
+packs:
+  paths:
+    - /opt/cortex/packs
+  overlays:
+    base: ""
+    env: ""
+
+# --- Deployment strategy ---
+
+strategy:
+  type: RollingUpdate
+  rollingUpdate:
+    maxUnavailable: 0
+    maxSurge: 1
